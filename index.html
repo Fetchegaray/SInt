@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SInt · interiores de placares</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://hhyiekkwjxtomrpmrdeb.supabase.co wss://hhyiekkwjxtomrpmrdeb.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Diseño de interiores de placares con hoja de corte, materiales e instructivo de armado.">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/fuentes.css?v=1.0.0"><link rel="stylesheet" href="css/app.css?v=1.0.0">
+</head>
+<body>
+<div id="barra">
+  <button class="logo" data-a="inicio" title="Ir al inicio">S<span>Int</span><small>Interiores de placares</small></button>
+  <nav class="tabs" id="modos" aria-label="Pantallas">
+    <button data-modo="hueco">Hueco</button><button data-modo="diseno">Diseño</button><button data-modo="corte">Hoja de corte</button><button data-modo="mat">Materiales</button><button data-modo="armado">Armado</button>
+  </nav>
+  <span class="spacer"></span><span id="nomP"></span><span id="estado" role="status"></span>
+  <div class="grp" id="accs">
+    <button class="btn icon" id="btnDes" data-a="des" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+    <button class="btn icon" id="btnReh" data-a="reh" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+    <div class="dd"><button class="btn primary" data-dd>Exportar ▾</button><div class="menu">
+      <button data-x="carp">PDF para la carpintería <small>corte y materiales</small></button><button data-x="pdf">PDF completo… <small>elegir hojas</small></button><button data-x="arm">Instructivo de armado <small>PDF</small></button><hr><button data-x="dxf">AutoCAD… <small>DXF 2D, corte y 3D</small></button><button data-x="csv">Despiece para optimizador <small>CSV</small></button><button data-x="img">Imagen de la vista 3D <small>JPG</small></button><hr><button data-x="json">Descargar proyecto <small>.sint.json</small></button><button data-a="arch">Abrir proyecto…</button></div></div>
+  </div>
+  <button class="btn" id="btnNuevo" data-a="nuevo">Nuevo placard</button><button class="btn" data-a="ayuda" title="Manual (F1)">Ayuda</button><button class="btn" data-a="cuenta">Cuenta</button>
+</div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<div class="modo" id="m-inicio" hidden><div class="pag" id="pagInicio"></div></div>
+<div class="modo" id="m-nuevo" hidden><div class="pag" id="pagNuevo"></div></div>
+<div class="modo" id="m-hueco" hidden><div class="pag"><div class="caja" id="hD"></div><div class="tres"><div><div class="caja" id="hV"></div><div class="caja" id="hF"></div></div><div class="caja" id="hG"></div><div class="caja" id="hM"></div></div></div></div>
+
+<div class="modo" id="m-diseno" hidden>
+  <div class="herr">
+    <button class="btn lat" data-a="latI">Elementos</button>
+    <div class="tabs" id="vistas" role="group" aria-label="Vista"><button data-v="frente">Frente</button><button data-v="planta">Planta</button><button data-v="lateral">Corte lateral</button><button data-v="3d">3D con puertas</button></div>
+    <select id="colLat" aria-label="Columna del corte" hidden></select>
+    <button class="btn" id="btnMed" data-a="medir" title="Medir entre dos puntos (M)" aria-pressed="false">Medir</button><button class="btn" data-a="borMed" title="Quitar las medidas tomadas">Borrar medidas</button>
+    <button class="btn on" id="btnCot" data-a="cotas" title="Cotas permanentes (C)" aria-pressed="true">Cotas</button><button class="btn" id="btnPta" data-a="pta" title="Mostrar las puertas cerradas sobre el frente" aria-pressed="false">Puertas</button><button class="btn on" data-a="ropa" title="Mostrar ropa colgada" aria-pressed="true">Ropa</button>
+    <span class="spacer"></span><button class="btn icon" data-a="zn" aria-label="Alejar">−</button><button class="btn icon" data-a="zm" aria-label="Acercar">+</button><button class="btn" data-a="zf">Ajustar</button><button class="btn lat" data-a="latD">Medidas</button>
+  </div>
+  <main>
+    <aside class="left"><div class="sec"><h3>Arrastrá al dibujo</h3><div id="pal"></div></div><div class="sec"><h3>Empezar de una base</h3><div class="body"><select id="sugS" aria-label="Distribución sugerida"></select><p class="hint">Reemplaza el interior actual.</p></div></div><div class="sec"><h3>Resumen</h3><dl id="resu"></dl></div></aside>
+    <div class="stage"><svg id="lz" class="lienzo" role="application" aria-label="Dibujo del placard"></svg><div id="v3d" hidden><div class="et3"></div></div>
+      <div id="pista" role="status" hidden></div>
+      <div id="b3" hidden><div id="ch3" role="alert" hidden></div><ul class="ley" id="ley3"></ul><div class="fila" id="hojas3"></div><div class="fila"><label class="conpta">Puertas <input type="range" id="ab3" min="0" max="100" value="0"></label><label id="conCaj">Cajones <input type="range" id="cj3" min="0" max="100" value="0"></label><button class="btn sm" data-a="expl">Vista explosiva</button><label>Separación <input type="range" id="sep3" min="0" max="100" value="0"></label><label><input type="checkbox" id="cod3" checked> Códigos</label><select id="pta3" class="conpta" aria-label="Cómo se ven las puertas"><option value="solidas">Puertas sólidas</option><option value="trans">Transparentes</option><option value="ocultas">Ocultas</option></select><button class="btn sm" data-cam="frente">De frente</button><button class="btn sm" data-cam="izq">Izquierda</button><button class="btn sm" data-cam="der">Derecha</button></div></div>
+    </div>
+    <aside class="right"><div class="sec"><h3>Selección</h3><div class="body" id="insp"></div></div><div class="sec"><h3>Avisos <span class="badge" id="avN"></span></h3><ul id="avL"></ul></div></aside>
+  </main>
+</div>
+
+<div class="modo" id="m-corte" hidden><div class="pag"><h1>Hoja de corte</h1><p class="lead" id="cR"></p><div class="fila"><button class="btn primary" data-x="carp">PDF para la carpintería</button><button class="btn" data-x="csv">Despiece CSV</button><button class="btn" data-x="dxf">DXF para AutoCAD</button></div><div class="caja" id="cF"></div><p class="hint">En rojo, los lados con tapacanto. Tocá una pieza para resaltarla en todas las placas.</p><div id="cP"></div><div id="cT"></div></div></div>
+<div class="modo" id="m-mat" hidden><div class="pag" id="pagMat"></div></div>
+<div class="modo" id="m-armado" hidden><div class="pag" id="pagArmado"></div></div>
+
+<div class="modo" id="m-cuenta" hidden><div class="pag" id="pagCuenta"></div></div>
+<div id="login" hidden><div class="card">
+  <div class="logo">S<span>Int</span></div>
+  <h1>Ingresar</h1>
+  <p id="auTxt" style="margin:0;color:var(--ink2)">Con el mismo usuario de las otras apps, o con el que te dio el administrador de tu empresa.</p>
+  <form id="auCred"><label class="l">Correo<input type="email" id="auEmail" autocomplete="username" required></label>
+    <label class="l">Contraseña<input type="password" id="auPw" autocomplete="current-password" required></label>
+    <label class="chk"><input type="checkbox" id="auRem"> Mantener la sesión en este equipo</label>
+    <button class="btn primary" id="auGo">Entrar</button></form>
+  <form id="auEnroll" hidden><p style="margin:0"><b>Activá el segundo factor.</b> Escaneá este código con una app de autenticación del celular (Google Authenticator, Microsoft Authenticator u otra).</p>
+    <img id="auQr" alt="Código QR para la app de autenticación" style="width:210px;height:210px;background:#fff;justify-self:center;padding:6px;border-radius:8px">
+    <p style="margin:0">Si no podés escanearlo, cargá esta clave a mano: <code id="auSecret" style="word-break:break-all"></code></p>
+    <label class="l">Código de 6 números que muestra la app<input id="auCode1" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label><button class="btn primary">Verificar y activar</button></form>
+  <form id="auMfa" hidden><label class="l">Código de 6 números de tu app de autenticación (el mismo que usás en Previsión meteorológica)<input id="auCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label><button class="btn primary">Verificar</button></form>
+  <form id="auNewPw" hidden><p style="margin:0"><b>Cambiá la contraseña inicial.</b> La que te dieron es provisoria.</p>
+    <label class="l">Contraseña nueva (10 caracteres o más, con letras y números)<input type="password" id="auNp1" autocomplete="new-password" minlength="10" required></label>
+    <label class="l">Repetir<input type="password" id="auNp2" autocomplete="new-password" minlength="10" required></label><button class="btn primary">Guardar y entrar</button></form>
+  <div id="auMsg" role="status"></div>
+  <button class="btn ghost" id="auBack" hidden>Volver</button>
+  <button class="btn ghost" id="auSkip">Seguir sin iniciar sesión (se guarda solo en este equipo)</button>
+</div></div>
+<div id="fant" hidden></div><div id="toast" role="status"></div><div id="carga" hidden><div class="caja" id="cargaT"></div></div>
+<dialog id="dlg" aria-labelledby="dlgT"><h2 id="dlgT"></h2><div id="dlgC"></div><div class="fila fin" id="dlgB"></div></dialog>
+<dialog id="ayu" aria-labelledby="ayT"><div class="fila"><h2 id="ayT">Ayuda de SInt</h2><span class="spacer"></span><button class="btn" id="ayX">Cerrar</button></div><input type="text" id="ayQ" placeholder="Buscar en el manual" aria-label="Buscar en el manual"><div id="ayC"></div><p class="hint" id="ver"></p></dialog>
+<script src="vendor/supabase.js?v=1.0.0"></script><script src="vendor/three.min.js?v=1.0.0"></script><script src="vendor/jspdf.umd.min.js?v=1.0.0"></script>
+<script src="js/nucleo.js?v=1.0.0"></script><script src="js/corte.js?v=1.0.0"></script><script src="js/dibujo.js?v=1.0.0"></script><script src="js/vista3d.js?v=1.0.0"></script><script src="js/armado.js?v=1.0.0"></script><script src="js/exportar.js?v=1.0.0"></script><script src="js/almacen.js?v=1.0.0"></script><script src="js/editor.js?v=1.0.0"></script><script src="js/ayuda.js?v=1.0.0"></script><script src="js/formularios.js?v=1.0.0"></script><script src="js/sesion.js?v=1.0.0"></script><script src="js/app.js?v=1.0.0"></script>
+</body>
+</html>
