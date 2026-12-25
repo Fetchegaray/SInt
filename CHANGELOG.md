@@ -27,3 +27,4 @@ Cada versión indica qué cambió en la **app** y, cuando corresponda, en la **b
 ## Commits de cada versión
 | Versión | Commit |
 |---|---|
+| 1.0.0 | 666d94a |
