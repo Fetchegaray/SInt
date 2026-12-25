@@ -4,6 +4,15 @@ Cada versión indica qué cambió en la **app** y, cuando corresponda, en la **b
 
 **Numeración `MAYOR.MENOR.CORRECCIÓN`:** mayor, cambia la forma de trabajar. Menor, funciones nuevas. Corrección, arreglos.
 
+## [1.1.0] · 2026-12-25
+### Agregado
+- Alto y ancho de las hojas, opcionales, para placares que ya tienen las puertas. También en las puertas propias de la baulera. Lo que queda vacío se calcula como antes.
+- Avisos cuando las puertas cargadas no tapan el frente, no entran o dejan luz.
+### Base de datos
+- Sin cambios.
+### Servidor
+- Sin cambios.
+
 ## [1.0.0] · 2026-12-25
 ### Agregado
 - Asistente para un placard nuevo: ocho medidas del hueco (tres anchos, dos alturas y tres profundidades), puertas, baulera, material y distribución sugerida.

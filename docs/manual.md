@@ -17,6 +17,8 @@ La estructura se calcula con la menor de cada grupo, así entra aunque las pared
 - **Corredizas:** se indica cuántas hojas y cuánta profundidad ocupan los rieles. Esa profundidad se descuenta del interior.
 - **Con bisagra:** se elige si la bisagra va en el marco o pared, o en el lateral del placard, el ángulo de apertura y la mano de cada hoja.
 - Si la bisagra va en el lateral, la hoja abierta tapa un espesor. El **suplemento** corre los cajones para que salgan.
+- **Medida de cada hoja (opcional):** si el placard ya tiene las puertas, cargá el alto y el ancho de una hoja; se toman todas iguales. Podés cargar uno solo: lo que queda vacío se calcula con el hueco. Las puertas propias de la baulera tienen los mismos campos.
+- Con medida cargada, las corredizas se reparten de punta a punta y cambia lo que se superponen. Las de bisagra se dibujan juntas y centradas, o contra su bisagra si van en el lateral. Todas se apoyan abajo. Si no tapan el frente o no entran, sale un aviso.
 - **Cortar también las puertas** las suma a la hoja de corte y a los materiales.
 
 ## Baulera

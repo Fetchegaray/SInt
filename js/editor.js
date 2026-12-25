@@ -25,7 +25,7 @@ const Ed={svg:null,z:.25,ox:0,oy:0,med:[],m1:null,cur:null,arr:null,ps:new Map()
   columnaEn(p,M=med(App.P)){ const cs=columnas(App.P,M); return cs.filter(c=>p[1]>=c.y0-60&&p[1]<=c.y1+60&&p[0]>=c.x-M.e&&p[0]<=c.x+c.w+M.e).sort((a,b)=>Math.abs(p[0]-a.x-a.w/2)-Math.abs(p[0]-b.x-b.w/2))[0]||null; },
   /* altura redonda, o a la par de un estante vecino */
   ajY(y,h,C,e){ if(e&&e.shiftKey) return Math.round(y); const o=columnas(App.P,med(App.P)).filter(c=>c.z===C.z||c.z.id===C.z.id).filter(c=>c.c!==C.c).flatMap(c=>c.c.items.flatMap(i=>[i.y,i.y+i.h-h])); let m=null; o.forEach(q=>{ const d=Math.abs(q-y)*this.z; if(d<9&&(!m||d<m.d)) m={d,q}; }); return m?m.q:Math.round(y/10)*10; },
-  ajX(x,e){ if(e&&e.shiftKey) return Math.round(x); const M=med(App.P), c=[(M.W-M.e)/2]; juegos(App.P,M).forEach(j=>j.hojas.forEach((h,i)=>{ if(i) c.push(h.x+(j.tipo==='corrediza'?12.5:-2)-M.e/2); })); const q=c.find(v=>Math.abs(v-x)*this.z<9); return Math.round(q??Math.round(x/5)*5); },
+  ajX(x,e){ if(e&&e.shiftKey) return Math.round(x); const M=med(App.P), c=[(M.W-M.e)/2]; juegos(App.P,M).forEach(j=>j.hojas.forEach((h,i)=>{ if(i) c.push(h.x+(j.tipo==='corrediza'?j.sol/2:-2)-M.e/2); })); const q=c.find(v=>Math.abs(v-x)*this.z<9); return Math.round(q??Math.round(x/5)*5); },
   baja(e){ this.ps.set(e.pointerId,[e.clientX,e.clientY]); this.svg.setPointerCapture(e.pointerId); if(this.ps.size===2){ this.cancelar(); this.arr={t:'dos'}; return; } const p=this.mm(e), id=e.target.closest&&e.target.closest('[data-id]')?.dataset.id;
     if(e.button===1||e.button===2){ this.arr={t:'pan',x:e.clientX,y:e.clientY}; return; }
     if(App.medir){ this.arr={t:'med',x:e.clientX,y:e.clientY}; this.cur=this.iman(p,e); this.pintar(); return; }

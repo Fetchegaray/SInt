@@ -4,7 +4,7 @@
    Medidas en mm. Ejes: x a lo ancho, y altura, z del fondo (0) al frente.
    De armar() sale todo: el 2D, el 3D, la hoja de corte y el instructivo.
    ===================================================================== */
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.1.0';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=(v,d=0)=>{ const n=parseFloat(String(v).replace(',','.')); return Number.isFinite(n)?n:d; };
 const lim=(v,a,b)=>Math.min(Math.max(v,a),b);
@@ -69,8 +69,8 @@ function revisar(P){
   h.alto=Math.min(...h.al); h.prof=Math.min(...h.pf);   /* se trabaja siempre con lo menor */
   const pre={}; Object.entries(P.precios&&typeof P.precios==='object'?P.precios:{}).slice(0,60).forEach(([k,v])=>{ if(/^[\w|.-]{1,50}$/.test(k)&&num(v)>0) pre[k]=Math.min(num(v),1e10); }); P.precios=pre;
   ['puertas','bau','est','mat','caj','corte'].forEach(k=>def(P,k,{}));
-  const p=P.puertas; def(p,'tipo','corrediza'); if(!['corrediza','bisagra','sin'].includes(p.tipo)) p.tipo='sin'; p.hojas=lim(Math.round(num(p.hojas,2)),p.tipo==='corrediza'?2:1,8); p.gr=lim(num(p.gr,18),10,40); p.esp=lim(num(p.esp,p.tipo==='corrediza'?90:20),0,200); def(p,'montaje','sobre'); p.ang=lim(num(p.ang,95),60,180); p.lados=lados(p.hojas,p.lados); def(p,'fabricar',false); def(p,'mat','');
-  const b=P.bau; b.hay=!!b.hay; def(b,'struct','comunicada'); def(b,'cierre','cerrada'); b.losa=lim(num(b.losa,100),0,500); def(b,'rev',true); def(b,'p',{modo:'mismas'}); def(b.p,'modo','mismas'); def(b.p,'tipo','bisagra'); b.p.hojas=lim(Math.round(num(b.p.hojas,2)),b.p.tipo==='corrediza'?2:1,8); b.p.lados=lados(b.p.hojas,b.p.lados); b.alto=lim(num(b.alto,450),200,Math.max(200,h.alto-600));
+  const p=P.puertas; def(p,'tipo','corrediza'); if(!['corrediza','bisagra','sin'].includes(p.tipo)) p.tipo='sin'; p.hojas=lim(Math.round(num(p.hojas,2)),p.tipo==='corrediza'?2:1,8); p.gr=lim(num(p.gr,18),10,40); p.esp=lim(num(p.esp,p.tipo==='corrediza'?90:20),0,200); def(p,'montaje','sobre'); p.ang=lim(num(p.ang,95),60,180); p.lados=lados(p.hojas,p.lados); def(p,'fabricar',false); def(p,'mat',''); medHoja(p);
+  const b=P.bau; b.hay=!!b.hay; def(b,'struct','comunicada'); def(b,'cierre','cerrada'); b.losa=lim(num(b.losa,100),0,500); def(b,'rev',true); def(b,'p',{modo:'mismas'}); def(b.p,'modo','mismas'); def(b.p,'tipo','bisagra'); b.p.hojas=lim(Math.round(num(b.p.hojas,2)),b.p.tipo==='corrediza'?2:1,8); b.p.lados=lados(b.p.hojas,b.p.lados); medHoja(b.p); b.alto=lim(num(b.alto,450),200,Math.max(200,h.alto-600));
   const e=P.est; e.zocalo=lim(num(e.zocalo,70),0,300); def(e,'piso',true); def(e,'techo',false); if(!FONDOS[e.fondo]) e.fondo='no'; e.holgL=lim(num(e.holgL,5),0,50); e.holgT=lim(num(e.holgT,10),0,100); e.holgF=lim(num(e.holgF,5),0,100); e.retro=lim(num(e.retro,10),0,150); if(!SOPOR[e.soporte]) e.soporte='perno';
   const m=P.mat; if(!MAT[m.tipo]) m.tipo='melamina'; if(!MAT[m.tipo].dis.some(d=>d.id===m.dis)) m.dis=MAT[m.tipo].dis[0].id; if(m.frDis&&!MAT[m.tipo].dis.some(d=>d.id===m.frDis)) m.frDis=''; def(m,'frDis',''); m.esp=lim(num(m.esp,18),9,50);
   if(!/^#[0-9a-f]{6}$/i.test(m.otroCol||'')) m.otroCol='#d8d2c6'; m.placa=[lim(num((m.placa||[])[0],2750),500,6000),lim(num((m.placa||[])[1],1830),300,3000)]; m.fonPlaca=[lim(num((m.fonPlaca||[])[0],2600),500,6000),lim(num((m.fonPlaca||[])[1],1830),300,3000)]; m.canto=lim(num(m.canto,MAT[m.tipo].canto?.45:0),0,3); def(m,'vetaFr','h');
@@ -87,6 +87,8 @@ function revisar(P){
       if(zo) encajar(c,zo.y1-zo.y0,P.perd); }); });
   return P;
 }
+/* medida de hoja cargada a mano (puertas que ya existen); vacío: se calcula del hueco */
+const medHoja=p=>{ [['ancho',100,4000],['alto',100,5000]].forEach(([k,a,b])=>{ const v=num(p[k]); p[k]=v>0?lim(v,a,b):''; }); };
 const lados=(n,l)=>Array.from({length:n},(_,i)=>(l&&(l[i]==='I'||l[i]==='D'))?l[i]:(n===1||(n===3?i===0:i%2===0)?'I':'D'));
 /* después de cambiar medidas, reacomoda lo que quedó afuera o encimado */
 function encajar(c,H,perd){
@@ -122,15 +124,17 @@ const buscar=(P,id)=>{ for(const z of ['inf','bau']) for(const c of P.zonas[z].c
 /* juegos de hojas: cada uno con su alto, sus hojas y su plano */
 function juegos(P,M=med(P)){
   const o=[], p=P.puertas, B=P.bau, H=P.hueco.alto, sep=M.losa?M.losa[1]:M.yBau; const js=[];
-  const arma=(id,tipo,n,lad,y0,y1)=>{ if(tipo==='sin'||y1-y0<100) return; const gr=p.gr, emb=tipo==='bisagra'&&p.montaje==='embutida', x0=emb?M.e:-P.est.holgL, x1=emb?M.W-M.e:M.W+P.est.holgL, lu=x1-x0, hs=[];
-    if(tipo==='corrediza'){ const ov=25, w=(lu+(n-1)*ov)/n; for(let i=0;i<n;i++){ const car=i%2; hs.push({i,x:x0+i*(w-ov),w,z:car?M.z1+M.pd-gr-5:M.z1+Math.max(2,M.pd-2*gr-20),con:i%2?i-1:(i+1<n?i+1:i-1)}); } }
-    else if(tipo==='rebatible'){ const w=lu/n; for(let i=0;i<n;i++) hs.push({i,x:x0+i*w+2,w:w-4,z:M.z1+Math.max(2,M.pd-gr)}); }
-    else { const w=lu/n; for(let i=0;i<n;i++) hs.push({i,x:x0+i*w+2,w:w-4,z:M.z1+Math.max(2,M.pd-gr),lado:lad[i]}); }
-    js.push({id,tipo,gr,y0:y0+4,y1:y1-4,hojas:hs.map(h=>({...h,id:id+h.i,j:id}))}); };
+  const arma=(id,tipo,n,lad,y0,y1,q)=>{ if(tipo==='sin'||y1-y0<100) return; const gr=p.gr, emb=tipo==='bisagra'&&p.montaje==='embutida', x0=emb?M.e:-P.est.holgL, x1=emb?M.W-M.e:M.W+P.est.holgL, lu=x1-x0, hs=[], aH=q.ancho||0; let sol=0;
+    /* con medida propia las hojas van juntas y centradas; embutidas, cada una contra su bisagra */
+    const sitio=i=>{ const w=lu/n; if(!aH) return {x:x0+i*w+2,w:w-4}; return {x:emb?(lad[i]==='D'?x0+(i+1)*w-2-aH:x0+i*w+2):x0+(lu-n*(aH+4))/2+i*(aH+4)+2,w:aH}; };
+    if(tipo==='corrediza'){ const w=aH||(lu+(n-1)*25)/n, ov=aH?(n*w-lu)/(n-1):25; sol=ov; for(let i=0;i<n;i++){ const car=i%2; hs.push({i,x:x0+i*(w-ov),w,z:car?M.z1+M.pd-gr-5:M.z1+Math.max(2,M.pd-2*gr-20),con:i%2?i-1:(i+1<n?i+1:i-1)}); } }
+    else if(tipo==='rebatible'){ for(let i=0;i<n;i++) hs.push({i,...sitio(i),z:M.z1+Math.max(2,M.pd-gr)}); }
+    else { for(let i=0;i<n;i++) hs.push({i,...sitio(i),z:M.z1+Math.max(2,M.pd-gr),lado:lad[i]}); }
+    js.push({id,tipo,gr,sol,lu,emb,luzY:y1-y0,propia:{ancho:aH,alto:q.alto||0},y0:y0+4,y1:q.alto?y0+4+q.alto:y1-4,hojas:hs.map(h=>({...h,id:id+h.i,j:id}))}); };
   const propias=B.hay&&B.p.modo!=='mismas';
   const techo=M.losa?M.losa[0]:M.yPB!==undefined?M.yPB+M.e/2:M.yBau;
-  arma('p',p.tipo,p.hojas,p.lados,0,propias?techo:H);
-  if(propias&&B.p.modo==='propias') arma('b',B.p.tipo,B.p.hojas,B.p.lados,M.losa?sep:techo,H);
+  arma('p',p.tipo,p.hojas,p.lados,0,propias?techo:H,p);
+  if(propias&&B.p.modo==='propias') arma('b',B.p.tipo,B.p.hojas,B.p.lados,M.losa?sep:techo,H,B.p);
   return js;
 }
 /* contorno en planta de una hoja con apertura a (0 cerrada, 1 abierta del todo) */
@@ -299,6 +303,13 @@ function avisos(P,T=armar(P),M=med(P)){
     if(i.tipo!=='barral'&&i.tipo!=='fijo'&&C.w<250) a('mal','La columna de '+fmt(C.w)+' mm es angosta para un cajón (mínimo 250).',i.id); }); });
   /* piso de baulera: la luz es la de las columnas de abajo */
   if(M.yPB!==undefined){ const mx=Math.max(...cs.filter(c=>c.z.id==='inf').map(c=>c.w)), f=flecha(P,mx,M.D); if(f>mx/200) a(f>mx/120?'mal':'av','El piso de la baulera tiene '+fmt(mx)+' mm sin apoyo y se curva unos '+fmt(f,1)+' mm. Agregá una división abajo.'); }
+  /* hojas con medida cargada a mano contra el lugar que tienen */
+  js.forEach(j=>{ const n=j.hojas.length, w=j.propia.ancho, h=j.propia.alto, de=j.id==='b'?' de la baulera':'';
+    if(h&&h>j.luzY) a('av','Las puertas'+de+' miden '+fmt(h)+' mm de alto y el lugar es de '+fmt(j.luzY)+' mm: lo pasan por '+fmt(h-j.luzY)+'. Revisá la medida o si van por fuera del hueco.');
+    else if(h&&j.luzY-h>150) a('info','Las puertas'+de+' dejan '+fmt(j.luzY-h)+' mm libres arriba. Se dibujan apoyadas abajo.');
+    if(!w) return;
+    if(j.tipo==='corrediza'){ if(w>j.lu) a('av','Cada hoja'+de+' mide '+fmt(w)+' mm y el frente '+fmt(j.lu)+': no entra. Revisá la medida.'); else if(j.sol<0) a('av','Las '+n+' hojas corredizas'+de+' no llegan a tapar el frente: faltan '+fmt(-j.sol*(n-1))+' mm. Revisá el ancho o la cantidad de hojas.'); }
+    else { const t=n*w+(n-1)*4, d=j.lu-t; if(d<0) a('av','Las puertas'+de+' suman '+fmt(t)+' mm de ancho y el lugar es de '+fmt(j.lu)+': lo pasan por '+fmt(-d)+(j.emb?'. Embutidas no entran.':'. Es correcto solo si apoyan por fuera, sobre el marco.')); else if(d>20) a('info','Las puertas'+de+' tapan '+fmt(t)+' mm de los '+fmt(j.lu)+' del frente. '+(j.emb?'Se dibujan contra su bisagra.':'Se dibujan centradas.')); } });
   /* puertas contra cajones: tiene que existir una apertura que los deje salir */
   if(js.length){ const lib=m=>{ const jj=js.filter(j=>m.y1>j.y0&&m.y0<j.y1); return jj.every(j=>{ if(j.tipo==='corrediza') return j.hojas.some(h=>!choques(P,M,[j],[m],{p:{[h.id]:1},c:{[m.k]:1}}).length); const st={}; j.hojas.forEach(h=>st[h.id]=1); return !choques(P,M,[j],[m],{p:st,c:{[m.k]:1}}).length; }); };
     const ya=new Set(); mv.forEach(m=>{ if(!lib(m)&&!ya.has(m.item)){ ya.add(m.item); const cor=js.some(j=>j.tipo==='corrediza'&&m.y1>j.y0&&m.y0<j.y1); const cq=cs.find(c=>c.c.items.some(i=>i.id===m.item)); a('mal','La puerta no deja salir '+m.nom.replace(/ \(.*/,'')+(cq?' de la '+(cq.z.id==='bau'?'baulera, columna ':'columna ')+(cq.i+1):'')+(cor?': queda detrás del cruce de dos hojas. Hacé coincidir la división con el borde de una hoja.':'. Activá el suplemento, invertí la mano de la hoja o corré la división.'),m.item); } });
